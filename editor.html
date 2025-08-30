@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor - Sistema de Gestión de Pinturas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Estilos personalizados para mejorar la visualización */
+        .wide-container {
+            max-width: 95%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .table-container {
+            overflow-x: auto;
+            width: 100%;
+        }
+        table {
+            min-width: 1200px;
+        }
+        th, td {
+            min-width: 120px;
+            max-width: 200px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        input, select {
+            width: 100% !important;
+            min-width: 100px;
+        }
+        .fixed-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #f9fafb;
+        }
+        .action-buttons {
+            min-width: 150px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4">
+    <div class="wide-container">
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Editor de Bases y Cantidades</h1>
+            <p class="text-gray-600">Sistema de administración</p>
+        </div>
+
+        <!-- Formulario de Autenticación -->
+        <div id="loginSection" class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Autenticación Requerida</h2>
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="adminUser" class="block text-sm font-medium text-gray-700 mb-2">Usuario</label>
+                    <input type="text" id="adminUser" required 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="Ingrese usuario administrador">
+                </div>
+                <div>
+                    <label for="adminPass" class="block text-sm font-medium text-gray-700 mb-2">Contraseña</label>
+                    <input type="password" id="adminPass" required 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="Ingrese contraseña">
+                </div>
+                <button type="submit" 
+                        class="w-full py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                    Acceder
+                </button>
+            </form>
+            <div id="loginMessage" class="mt-4 p-3 rounded-lg hidden">
+                <span id="messageText"></span>
+            </div>
+        </div>
+
+        <!-- Panel de Administración (oculto inicialmente) -->
+        <div id="adminPanel" class="hidden">
+            <!-- Navegación entre tablas -->
+            <div class="bg-white rounded-xl shadow-lg p-4 mb-6">
+                <div class="flex space-x-4">
+                    <button id="showBases" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Ver Bases</button>
+                    <button id="showCantidades" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg">Ver Cantidades</button>
+                    <button onclick="window.location.href='/'" class="px-4 py-2 bg-gray-500 text-white rounded-lg ml-auto">
+                        Volver al Buscador
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenedor de tablas -->
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <!-- Tabla de Bases -->
+                <div id="basesTable" class="p-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-800">Tabla de Bases</h2>
+                        <button onclick="addNewRow('bases')" class="px-4 py-2 bg-green-600 text-white rounded-lg">
+                            <i class="fas fa-plus mr-2"></i>Agregar Nueva Fila
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="w-full" id="basesDataTable">
+                            <thead>
+                                <tr class="bg-gray-50 fixed-header">
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marca</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Código</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Color</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 1</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 2</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 3</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 4</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 5</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 6</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 7</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 8</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 9</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 10</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider action-buttons">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="basesTableBody">
+                                <!-- Los datos se cargarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tabla de Cantidades -->
+                <div id="cantidadesTable" class="p-4 hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-800">Tabla de Cantidades</h2>
+                        <button onclick="addNewRow('cantidades')" class="px-4 py-2 bg-green-600 text-white rounded-lg">
+                            <i class="fas fa-plus mr-2"></i>Agregar Nueva Fila
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="w-full" id="cantidadesDataTable">
+                            <thead>
+                                <tr class="bg-gray-50 fixed-header">
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marca</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Código</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Color</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 1</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 2</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 3</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 4</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 5</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 6</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 7</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 8</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 9</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 10</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider action-buttons">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cantidadesTableBody">
+                                <!-- Los datos se cargarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Credenciales de administrador
+        const ADMIN_CREDENTIALS = {
+            username: 'admin',
+            password: 'Admin123'
+        };
+
+        // URL del servidor editor
+        const API_URL = 'window.location.origin';
+
+        // Elementos del DOM
+        const loginSection = document.getElementById('loginSection');
+        const adminPanel = document.getElementById('adminPanel');
+        const loginForm = document.getElementById('loginForm');
+        const loginMessage = document.getElementById('loginMessage');
+        const messageText = document.getElementById('messageText');
+        const showBasesBtn = document.getElementById('showBases');
+        const showCantidadesBtn = document.getElementById('showCantidades');
+        const basesTable = document.getElementById('basesTable');
+        const cantidadesTable = document.getElementById('cantidadesTable');
+        const backToSearchBtn = document.getElementById('backToSearch');
+
+        // Datos
+        let basesData = [];
+        let cantidadesData = [];
+
+        // Event Listeners
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('adminUser').value;
+            const password = document.getElementById('adminPass').value;
+            
+            if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+                loginSection.classList.add('hidden');
+                adminPanel.classList.remove('hidden');
+                loadData();
+            } else {
+                showMessage('Credenciales incorrectas', 'error');
+            }
+        });
+
+        showBasesBtn.addEventListener('click', function() {
+            showBasesBtn.classList.remove('bg-gray-300', 'text-gray-700');
+            showBasesBtn.classList.add('bg-blue-600', 'text-white');
+            showCantidadesBtn.classList.remove('bg-blue-600', 'text-white');
+            showCantidadesBtn.classList.add('bg-gray-300', 'text-gray-700');
+            basesTable.classList.remove('hidden');
+            cantidadesTable.classList.add('hidden');
+        });
+
+        showCantidadesBtn.addEventListener('click', function() {
+            showCantidadesBtn.classList.remove('bg-gray-300', 'text-gray-700');
+            showCantidadesBtn.classList.add('bg-blue-600', 'text-white');
+            showBasesBtn.classList.remove('bg-blue-600', 'text-white');
+            showBasesBtn.classList.add('bg-gray-300', 'text-gray-700');
+            cantidadesTable.classList.remove('hidden');
+            basesTable.classList.add('hidden');
+        });
+
+        backToSearchBtn.addEventListener('click', function() {
+            window.location.href = '/buscadorbase.html';
+        });
+
+        // Función para mostrar mensajes
+        function showMessage(message, type) {
+            if (!loginMessage || !messageText) {
+                console.error('Elementos de mensaje no encontrados');
+                alert(message);
+                return;
+            }
+            
+            messageText.textContent = message;
+            loginMessage.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-green-100', 'text-green-800');
+            
+            if (type === 'error') {
+                loginMessage.classList.add('bg-red-100', 'text-red-800');
+            } else {
+                loginMessage.classList.add('bg-green-100', 'text-green-800');
+            }
+            
+            loginMessage.classList.remove('hidden');
+            
+            setTimeout(() => {
+                loginMessage.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Cargar datos desde el servidor
+        async function loadData() {
+            try {
+                // Cargar bases
+                const basesResponse = await fetch(`${API_URL}/api/editor/bases`);
+                if (!basesResponse.ok) {
+                    throw new Error(`Error ${basesResponse.status}: ${basesResponse.statusText}`);
+                }
+                basesData = await basesResponse.json();
+                renderTable('bases', basesData);
+                
+                // Cargar cantidades
+                const cantidadesResponse = await fetch(`${API_URL}/api/editor/cantidades`);
+                if (!cantidadesResponse.ok) {
+                    throw new Error(`Error ${cantidadesResponse.status}: ${cantidadesResponse.statusText}`);
+                }
+                cantidadesData = await cantidadesResponse.json();
+                renderTable('cantidades', cantidadesData);
+                
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                showMessage(`Error al cargar los datos: ${error.message}`, 'error');
+            }
+        }
+
+        // Renderizar tabla
+        function renderTable(tableType, data) {
+            const tableBody = document.getElementById(`${tableType}TableBody`);
+            tableBody.innerHTML = '';
+            
+            if (!data || data.length === 0) {
+                const emptyRow = document.createElement('tr');
+                emptyRow.innerHTML = `<td colspan="14" class="px-3 py-2 text-center border">No hay datos disponibles</td>`;
+                tableBody.appendChild(emptyRow);
+                return;
+            }
+            
+            data.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                row.setAttribute('data-id', item.id);
+        
+                // Asegurarse de que no tenga el atributo de estado de nueva fila
+                row.removeAttribute('data-status');
+                
+                // Crear celdas para marca, código y color
+                let rowContent = `
+                    <td class="px-3 py-2 border"><input type="text" value="${item.marca || ''}" class="w-full px-2 py-1 border rounded"></td>
+                    <td class="px-3 py-2 border"><input type="text" value="${item.codigo || ''}" class="w-full px-2 py-1 border rounded"></td>
+                    <td class="px-3 py-2 border"><input type="text" value="${item.color || ''}" class="w-full px-2 py-1 border rounded"></td>
+                `;
+                
+                // Crear celdas para las bases (1-10)
+                for (let i = 1; i <= 10; i++) {
+                    const baseValue = item[`base${i}`] || '';
+                    rowContent += `<td class="px-3 py-2 border"><input type="${tableType === 'cantidades' ? 'number' : 'text'}" value="${baseValue}" class="w-full px-2 py-1 border rounded"></td>`;
+                }
+                
+                // Añadir botones de acción
+                rowContent += `
+                    <td class="px-3 py-2 border action-buttons">
+                        <button onclick="saveRow('${tableType}', ${index})" class="px-2 py-1 bg-blue-600 text-white rounded mr-1" title="Guardar">
+                            <i class="fas fa-save"></i>
+                        </button>
+                        <button onclick="deleteRow('${tableType}', ${index})" class="px-2 py-1 bg-red-600 text-white rounded" title="Eliminar">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                row.innerHTML = rowContent;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Obtener datos de una fila
+        function getRowData(inputs, tableType) {
+            const data = {
+                marca: inputs[0].value,
+                codigo: inputs[1].value,
+                color: inputs[2].value
+            };
+            
+            for (let i = 1; i <= 10; i++) {
+                const inputValue = inputs[2 + i].value;
+                data[`base${i}`] = inputValue;
+            }
+            
+            return data;
+        }
+
+        // Agregar nueva fila
+        function addNewRow(tableType) {
+            const tableBody = document.getElementById(`${tableType}TableBody`);
+            const newRow = document.createElement('tr');
+            newRow.className = 'hover:bg-gray-50 bg-yellow-50';
+            newRow.setAttribute('data-status', 'new');
+            
+            // Crear celdas para marca, código y color
+            let rowContent = `
+                <td class="px-3 py-2 border"><input type="text" class="w-full px-2 py-1 border rounded"></td>
+                <td class="px-3 py-2 border"><input type="text" class="w-full px-2 py-1 border rounded"></td>
+                <td class="px-3 py-2 border"><input type="text" class="w-full px-2 py-1 border rounded"></td>
+            `;
+            
+            // Crear celdas vacías para las bases (1-10)
+            for (let i = 1; i <= 10; i++) {
+                rowContent += `<td class="px-3 py-2 border"><input type="${tableType === 'cantidades' ? 'number' : 'text'}" class="w-full px-2 py-1 border rounded"></td>`;
+            }
+            
+            // Añadir botones de acción
+            rowContent += `
+                <td class="px-3 py-2 border action-buttons">
+                    <button onclick="saveNewRow('${tableType}', this)" class="px-2 py-1 bg-green-600 text-white rounded mr-1" title="Agregar">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button onclick="cancelNewRow(this)" class="px-2 py-1 bg-gray-600 text-white rounded" title="Cancelar">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </td>
+            `;
+            
+            newRow.innerHTML = rowContent;
+            tableBody.appendChild(newRow);
+            
+            // Hacer scroll hasta la nueva fila
+            newRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        // Guardar fila existente
+        async function saveRow(tableType, index) {
+            try {
+                const row = document.getElementById(`${tableType}TableBody`).rows[index];
+                const inputs = row.querySelectorAll('input');
+                const id = row.getAttribute('data-id');
+                
+                const data = getRowData(inputs, tableType);
+                
+                const response = await fetch(`${API_URL}/api/editor/${tableType}/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage('Registro actualizado correctamente', 'success');
+                    // Recargar los datos para reflejar cambios
+                    await loadData();
+                } else {
+                    showMessage(result.error || 'Error al actualizar el registro', 'error');
+                }
+            } catch (error) {
+                console.error('Error al guardar:', error);
+                showMessage('Error de conexión al guardar', 'error');
+            }
+        }
+
+        // Eliminar fila
+        async function deleteRow(tableType, index) {
+            if (!confirm('¿Estás seguro de que quieres eliminar este registro?')) {
+                return;
+            }
+            
+            try {
+                const row = document.getElementById(`${tableType}TableBody`).rows[index];
+                if (row.getAttribute('data-status') === 'new') {
+                    // Es una fila nueva, simplemente eliminarla del DOM
+                    row.remove();
+                    showMessage('Fila nueva eliminada', 'success');
+                    return;
+                }
+                const id = row.getAttribute('data-id');
+                if (!id) {
+                    showMessage('Error: La fila no tiene un ID válido', 'error');
+                    return;
+                }
+                const response = await fetch(`${API_URL}/api/editor/${tableType}/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage('Registro eliminado correctamente', 'success');
+                    // Recargar los datos
+                    await loadData();
+                } else {
+                    showMessage(result.error || 'Error al eliminar el registro', 'error');
+                }
+            } catch (error) {
+                console.error('Error al eliminar:', error);
+                showMessage('Error de conexión al eliminar', 'error');
+            }
+        }
+
+        // Guardar nueva fila
+        async function saveNewRow(tableType, button) {
+            try {
+                const row = button.closest('tr');
+                const inputs = row.querySelectorAll('input');
+                
+                // Validar campos obligatorios
+                if (!inputs[0].value || !inputs[1].value) {
+                    showMessage('Marca y código son campos obligatorios', 'error');
+                    return;
+                }
+                
+                const data = getRowData(inputs, tableType);
+                
+                const response = await fetch(`${API_URL}/api/editor/${tableType}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage('Registro agregado correctamente', 'success');
+                    // Recargar los datos
+                    await loadData();
+                } else {
+                    showMessage(result.error || 'Error al agregar el registro', 'error');
+                }
+            } catch (error) {
+                console.error('Error al agregar:', error);
+                showMessage('Error de conexión al agregar', 'error');
+            }
+        }
+
+        // Cancelar nueva fila
+        function cancelNewRow(button) {
+            const row = button.closest('tr');
+            row.remove();
+        }
+    </script>
+</body>
+</html>

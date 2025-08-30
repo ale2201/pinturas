@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Bases de Datos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+   
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🔍 Buscador de Bases</h1>
+            <p class="text-gray-600">Base de datos: PostgreSQL "pinturas" - Tabla "bases"</p>
+            <div id="connectionStatus" class="mt-3 p-3 rounded-lg hidden">
+                <span id="statusMessage"></span>
+            </div>
+        </div>
+
+        <!-- Filtros de búsqueda -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Buscar por Marca</label>
+                    <input type="text" id="searchMarca" placeholder="Ej: Toyota, Honda..." 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Buscar por Código</label>
+                    <input type="text" id="searchCodigo" placeholder="Ej: ABC123..." 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Buscar por Color</label>
+                    <input type="text" id="searchColor" placeholder="Ej: Rojo, Azul..." 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+            </div>
+            <div class="flex justify-between items-center">
+                <div class="flex gap-3">
+                    <button onclick="clearFilters()" 
+                            class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                        Limpiar Filtros
+                    </button>
+                    <button onclick="initApp()" 
+                            class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                        🔄 Reconectar DB
+                    </button>
+                </div>
+                <div id="resultCount" class="text-sm text-gray-600 font-medium">
+                    Mostrando 0 resultados
+                </div>
+            </div>
+
+        </div>
+        <div class="fixed bottom-6 right-6">
+    <button onclick="window.location.href='editor.html'" 
+            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 flex items-center">
+        <i class="fas fa-edit mr-2"></i> Editar
+    </button>
+</div>
+
+        <!-- Tabla de resultados -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marca</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Código</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Color</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 1</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 2</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 3</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 4</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 5</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 6</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 7</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 8</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 9</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base 10</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Los datos se cargarán aquí -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mensaje cuando no hay resultados -->
+        <div id="noResults" class="hidden text-center py-12">
+            <div class="text-6xl mb-4">🔍</div>
+            <h3 class="text-xl font-medium text-gray-600 mb-2">No se encontraron resultados</h3>
+            <p class="text-gray-500">Intenta con otros términos de búsqueda</p>
+        </div>
+    </div>
+<!-- Modal para mostrar detalles -->
+<div id="detailsModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-10 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 xl:w-1/2 shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <div class="flex justify-between items-center pb-3 border-b">
+                <h3 class="text-xl font-semibold text-gray-900" id="modalTitle">Detalles de Materiales y Cálculos</h3>
+                <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Sección de entrada de litros -->
+            <div class="mt-4 flex items-center">
+                <label for="litrosInput" class="block text-sm font-medium text-gray-700 mr-3">
+                    Cantidad de litros:
+                </label>
+                <input type="number" id="litrosInput" step="0.01" min="0.01" value="1.00"
+                       class="w-24 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                       onchange="calcularConLitros()">
+            </div>
+            
+            <!-- Tabla unificada -->
+            <div class="mt-4 bg-gray-50 rounded-lg p-4 max-h-96 overflow-y-auto">
+                <table class="min-w-full">
+                    <thead>
+                        <tr class="bg-gray-200">
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Material</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Cantidad Original</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Editado</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Acumulado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="unifiedDetails" class="bg-white divide-y divide-gray-200">
+                        <!-- Los datos unificados se cargarán aquí -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+   <script>
+    
+    // Variables globales
+    let basesData = [];
+    let filteredData = [];
+    let currentDetails = null;
+    const API_URL = 'window.location.origin';
+
+    // Elementos del DOM
+    const modal = document.getElementById('detailsModal');
+    const closeModalBtn = document.getElementById('closeModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const unifiedDetails = document.getElementById('unifiedDetails');
+    const litrosInput = document.getElementById('litrosInput');
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', initApp);
+
+    // Función principal de inicialización
+    async function initApp() {
+        await fetchDataFromDB();
+        setupEventListeners();
+    }
+
+    // Configurar event listeners
+    function setupEventListeners() {
+        // Búsqueda
+        document.getElementById('searchMarca').addEventListener('input', filterData);
+        document.getElementById('searchCodigo').addEventListener('input', filterData);
+        document.getElementById('searchColor').addEventListener('input', filterData);
+        
+        // Modal
+        closeModalBtn.addEventListener('click', () => modal.classList.add('hidden'));
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) modal.classList.add('hidden');
+        });
+        
+        // Input de litros
+        if (litrosInput) {
+            litrosInput.addEventListener('change', calcularConLitros);
+        }
+    }
+
+    // Obtener datos de la base de datos
+    async function fetchDataFromDB() {
+        try {
+            showConnectionStatus('Conectando a la base de datos...', 'info');
+            
+            const response = await fetch(`${API_URL}/api/bases`);
+            if (!response.ok) throw new Error('Error al obtener datos');
+            
+            basesData = await response.json();
+            filteredData = [...basesData];
+            renderTable(filteredData);
+            
+            showConnectionStatus('Conectado a la base de datos PostgreSQL "pinturas"', 'success');
+        } catch (error) {
+            console.error('Error conectando a la base de datos:', error);
+            showConnectionStatus('Error: No se pudo conectar a la base de datos', 'error');
+            loadSampleData();
+        }
+    }
+
+    // Renderizar tabla principal
+    function renderTable(data) {
+        const tableBody = document.getElementById('tableBody');
+        const noResults = document.getElementById('noResults');
+        const resultCount = document.getElementById('resultCount');
+
+        if (data.length === 0) {
+            tableBody.innerHTML = '';
+            noResults.classList.remove('hidden');
+            resultCount.textContent = 'Mostrando 0 resultados';
+            return;
+        }
+
+        noResults.classList.add('hidden');
+        resultCount.textContent = `Mostrando ${data.length} resultado${data.length !== 1 ? 's' : ''}`;
+
+        tableBody.innerHTML = data.map((item, index) => {
+            const marcaEscaped = escapeString(item.marca);
+            const codigoEscaped = escapeString(item.codigo);
+            const colorEscaped = escapeString(item.color);
+            
+            return `
+                <tr class="hover:bg-gray-50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'} cursor-pointer" 
+                    onclick="showDetails('${marcaEscaped}', '${codigoEscaped}', '${colorEscaped}')">
+                    <td class="px-4 py-3 text-sm font-medium text-gray-900">${item.marca}</td>
+                    <td class="px-4 py-3 text-sm text-gray-700 font-mono">${item.codigo}</td>
+                    <td class="px-4 py-3 text-sm text-gray-700">${item.color}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base1 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base2 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base3 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base4 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base5 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base6 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base7 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base8 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base9 || '-'}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 text-center">${item.base10 || '-'}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // Filtrar datos
+    function filterData() {
+        const marcaFilter = document.getElementById('searchMarca').value.toLowerCase().trim();
+        const codigoFilter = document.getElementById('searchCodigo').value.toLowerCase().trim();
+        const colorFilter = document.getElementById('searchColor').value.toLowerCase().trim();
+
+        filteredData = basesData.filter(item => {
+            const matchesMarca = !marcaFilter || item.marca.toLowerCase().includes(marcaFilter);
+            const matchesCodigo = !codigoFilter || item.codigo.toLowerCase().includes(codigoFilter);
+            const matchesColor = !colorFilter || item.color.toLowerCase().includes(colorFilter);
+
+            return matchesMarca && matchesCodigo && matchesColor;
+        });
+
+        renderTable(filteredData);
+    }
+
+    // Limpiar filtros
+    function clearFilters() {
+        document.getElementById('searchMarca').value = '';
+        document.getElementById('searchCodigo').value = '';
+        document.getElementById('searchColor').value = '';
+        filteredData = [...basesData];
+        renderTable(filteredData);
+    }
+
+    // Mostrar detalles
+    async function showDetails(marca, codigo, color) {
+        try {
+            // Cambia 'detalles' por 'cantidades' según lo que indicas
+            const response = await fetch(`${API_URL}/api/detalles/${encodeURIComponent(marca)}/${encodeURIComponent(codigo)}`);
+            
+            if (!response.ok) throw new Error('Error al obtener detalles');
+            
+            const data = await response.json();
+            currentDetails = data;
+            
+            // Actualizar título del modal
+            modalTitle.textContent = `${marca} - ${codigo} - ${color}`;
+            
+            // Establecer litros a 1 por defecto
+            if (litrosInput) {
+                litrosInput.value = "1.00";
+            }
+            
+            // Calcular y mostrar la tabla
+            calcularConLitros();
+            
+            // Mostrar modal
+            modal.classList.remove('hidden');
+            
+        } catch (error) {
+            console.error('Error obteniendo detalles:', error);
+            alert('Error al cargar los detalles. Por favor, intenta nuevamente.');
+        }
+    }
+
+    // Calcular con litros
+    function calcularConLitros() {
+    if (!litrosInput || !currentDetails) return;
+    
+    let litros = parseFloat(litrosInput.value);
+    
+    // Validar y ajustar si es necesario
+    if (isNaN(litros) || litros <= 0) {
+        litros = 1.00;
+        litrosInput.value = litros.toFixed(2);
+    }
+    
+    // Calcular y mostrar la tabla unificada
+    if (unifiedDetails) {
+        unifiedDetails.innerHTML = '';
+        
+        let acumulado = 0;
+        let hasData = false;
+        let totalCantidad = 0;
+        let totalEditado = 0;
+        let ultimoAcumulado = 0;
+        
+        for (let i = 1; i <= 10; i++) {
+            const material = currentDetails.bases[`base${i}`];
+            const cantidad = currentDetails.cantidades[`base${i}`];
+            
+            // Solo procesar si hay material
+            if (material) {
+                hasData = true;
+                const cantidadNum = parseFloat(cantidad) || 0;
+                const editado = cantidadNum * litros;
+                acumulado += editado;
+                
+                // Acumular totales
+                totalCantidad += cantidadNum;
+                totalEditado += editado;
+                ultimoAcumulado = acumulado;
+                
+                // Agregar fila a la tabla unificada
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-4 py-2 text-sm font-medium text-gray-900">${material}</td>
+                    <td class="px-4 py-2 text-sm text-gray-700">${cantidadNum.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-sm text-gray-700">${editado.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-sm text-gray-700">${acumulado.toFixed(2)}</td>
+                `;
+                unifiedDetails.appendChild(row);
+            }
+        }
+        
+        // Si no hay datos, mostrar mensaje
+        if (!hasData) {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td colspan="4" class="px-4 py-4 text-center text-sm text-gray-500">
+                    No hay datos disponibles
+                </td>
+            `;
+            unifiedDetails.appendChild(row);
+        } else {
+            // Agregar fila de totales
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'total-row';
+            totalRow.innerHTML = `
+                <td class="px-4 py-2 text-sm font-medium text-gray-900 border-t border-gray-300">TOTAL</td>
+                <td class="px-4 py-2 text-sm text-gray-700 border-t ">${totalCantidad.toFixed(2)}</td>
+                <td class="px-4 py-2 text-sm text-gray-700 border-t ">${totalEditado.toFixed(2)}</td>
+                <td class="px-4 py-2 text-sm text-gray-700 border-t ">${ultimoAcumulado.toFixed(2)}</td>
+            `;
+            unifiedDetails.appendChild(totalRow);
+        }
+    }
+}
+    // Mostrar estado de conexión
+    function showConnectionStatus(message, type) {
+        const statusDiv = document.getElementById('connectionStatus');
+        const statusMessage = document.getElementById('statusMessage');
+        
+        if (!statusDiv || !statusMessage) return;
+        
+        statusMessage.textContent = message;
+        statusDiv.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800', 'bg-blue-100', 'text-blue-800');
+        
+        if (type === 'success') {
+            statusDiv.classList.add('bg-green-100', 'text-green-800');
+        } else if (type === 'error') {
+            statusDiv.classList.add('bg-red-100', 'text-red-800');
+        } else {
+            statusDiv.classList.add('bg-blue-100', 'text-blue-800');
+        }
+    }
+
+    // Cargar datos de ejemplo
+    function loadSampleData() {
+        basesData = [
+            {
+                marca: "TOYOTA",
+                codigo: "199-HKS",
+                color: "HKS-SYBON",
+                base1: "HK-502", base2: "HK-508", base3: "HK-155", base4: "HK-314",
+                base5: "HK-309", base6: "HK-302", base7: null, base8: null,
+                base9: null, base10: null
+            },
+            {
+                marca: "MITSUBISHI",
+                codigo: "P62",
+                color: "HKS-SYBON",
+                base1: "HK-329", base2: "HK-330", base3: "HK-326", base4: "HK-327",
+                base5: "HK-603", base6: null, base7: null, base8: null,
+                base9: null, base10: null
+            }
+        ];
+        filteredData = [...basesData];
+        renderTable(filteredData);
+    }
+
+    // Función auxiliar para escapar strings
+    function escapeString(str) {
+        return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+    }
+</script>
+   <style>
+    .modal-overlay {
+        transition: opacity 0.3s ease;
+    }
+     .total-row {
+        background-color: #f7fafc;
+        font-weight: 600;
+    }
+    
+    .total-row td {
+        border-top: 2px solid #e2e8f0;
+        padding: 10px 16px;
+    }
+    .modal-container {
+        transform: scale(0.95);
+        transition: transform 0.3s ease;
+    }
+    
+    .modal-visible {
+        opacity: 1;
+    }
+    
+    .modal-visible .modal-container {
+        transform: scale(1);
+    }
+    
+    /* Estilo para la tabla en el modal */
+    #combinedDetails tr:nth-child(even) {
+        background-color: #f9fafb;
+    }
+    
+    #combinedDetails tr:hover {
+        background-color: #f3f4f6;
+    }
+    /* Estilos para las tablas de cálculo */
+    #editadoDetails tr:nth-child(even),
+    #acumuladoDetails tr:nth-child(even) {
+        background-color: #f9fafb;
+    }
+    
+    #editadoDetails tr:hover,
+    #acumuladoDetails tr:hover {
+        background-color: #f3f4f6;
+    }
+    
+    /* Estilo para el input de litros */
+    #litrosInput:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    
+    /* Transición suave para mostrar/ocultar secciones */
+    #editadoSection,
+    #acumuladoSection {
+        transition: all 0.3s ease;
+    }
+</style>
+</body>
+</html>
