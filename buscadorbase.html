@@ -187,7 +187,7 @@
         try {
             showConnectionStatus('Conectando a la base de datos...', 'info');
             
-            const response = await fetch(`${API_URL}/api/bases`);
+            const response = await fetch(`${window.location.origin}/api/bases`);
             if (!response.ok) {
             throw new Error(`Error ${response.status}: ${response.statusText}`);
         }
