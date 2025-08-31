@@ -144,8 +144,9 @@
     let basesData = [];
     let filteredData = [];
     let currentDetails = null;
-    const API_URL = 'window.location.origin';
-
+    const API_URL = window.location.origin.includes('localhost') 
+  ? 'http://localhost:3000' 
+  : 'https://pinturas-bbbc48b619c7.herokuapp.com/';
     // Elementos del DOM
     const modal = document.getElementById('detailsModal');
     const closeModalBtn = document.getElementById('closeModal');
@@ -187,19 +188,21 @@
             showConnectionStatus('Conectando a la base de datos...', 'info');
             
             const response = await fetch(`${API_URL}/api/bases`);
-            if (!response.ok) throw new Error('Error al obtener datos');
-            
-            basesData = await response.json();
-            filteredData = [...basesData];
-            renderTable(filteredData);
-            
-            showConnectionStatus('Conectado a la base de datos PostgreSQL "pinturas"', 'success');
-        } catch (error) {
-            console.error('Error conectando a la base de datos:', error);
-            showConnectionStatus('Error: No se pudo conectar a la base de datos', 'error');
-            loadSampleData();
+            if (!response.ok) {
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
         }
+        
+        basesData = await response.json();
+        filteredData = [...basesData];
+        renderTable(filteredData);
+        
+        showConnectionStatus('Conectado a la base de datos', 'success');
+    } catch (error) {
+        console.error('Error conectando a la base de datos:', error);
+        showConnectionStatus('Error: No se pudo conectar a la base de datos', 'error');
+        loadSampleData();
     }
+}
 
     // Renderizar tabla principal
     function renderTable(data) {
@@ -274,7 +277,6 @@
         try {
             // Cambia 'detalles' por 'cantidades' según lo que indicas
             const response = await fetch(`${API_URL}/api/detalles/${encodeURIComponent(marca)}/${encodeURIComponent(codigo)}`);
-            
             if (!response.ok) throw new Error('Error al obtener detalles');
             
             const data = await response.json();
